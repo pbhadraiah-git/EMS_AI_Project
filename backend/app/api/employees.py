@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
-from uuid import UUID
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from postgrest.exceptions import APIError
 from supabase import Client
 
@@ -28,6 +28,7 @@ EMPLOYEE_PUBLIC_COLUMNS = (
 EMPLOYEE_SEARCH_COLUMNS = (
     "employee_id,first_name,last_name,email,mobile_number,city,country,department,role,status,start_date"
 )
+EmployeeIdPath = Annotated[str, Path(pattern=r"^US\d{4,}$")]
 
 
 def _payload(model) -> dict:
@@ -101,7 +102,7 @@ def search_employees(
 
 @router.get("/{employee_id}", response_model=EmployeePublic)
 def get_employee(
-    employee_id: UUID,
+    employee_id: EmployeeIdPath,
     _user: AuthenticatedUser = Depends(get_current_user),
     supabase: Client = Depends(get_supabase),
 ):
@@ -109,7 +110,7 @@ def get_employee(
         response = (
             supabase.table("employees")
             .select(EMPLOYEE_PUBLIC_COLUMNS)
-            .eq("employee_id", str(employee_id))
+            .eq("employee_id", employee_id)
             .limit(1)
             .execute()
         )
@@ -120,7 +121,7 @@ def get_employee(
 
 @router.put("/{employee_id}", response_model=EmployeePublic)
 def update_employee(
-    employee_id: UUID,
+    employee_id: EmployeeIdPath,
     employee: EmployeeUpdate,
     _user: AuthenticatedUser = Depends(require_write_role),
     supabase: Client = Depends(get_supabase),
@@ -134,7 +135,7 @@ def update_employee(
         response = (
             supabase.table("employees")
             .update(payload)
-            .eq("employee_id", str(employee_id))
+            .eq("employee_id", employee_id)
             .execute()
         )
     except APIError as exc:
@@ -144,7 +145,7 @@ def update_employee(
 
 @router.post("/{employee_id}/onboard", response_model=EmployeePublic)
 def onboard_employee(
-    employee_id: UUID,
+    employee_id: EmployeeIdPath,
     request: OnboardEmployeeRequest,
     _user: AuthenticatedUser = Depends(require_write_role),
     supabase: Client = Depends(get_supabase),
@@ -158,7 +159,7 @@ def onboard_employee(
         response = (
             supabase.table("employees")
             .update(payload)
-            .eq("employee_id", str(employee_id))
+            .eq("employee_id", employee_id)
             .execute()
         )
     except APIError as exc:
@@ -168,7 +169,7 @@ def onboard_employee(
 
 @router.get("/{employee_id}/salary", response_model=SalaryResponse)
 def get_salary(
-    employee_id: UUID,
+    employee_id: EmployeeIdPath,
     _user: AuthenticatedUser = Depends(require_salary_role),
     supabase: Client = Depends(get_supabase),
 ):
@@ -176,7 +177,7 @@ def get_salary(
         response = (
             supabase.table("salaries")
             .select("id,employee_id,salary,currency,created_at")
-            .eq("employee_id", str(employee_id))
+            .eq("employee_id", employee_id)
             .order("created_at", desc=True)
             .limit(1)
             .execute()
@@ -188,7 +189,7 @@ def get_salary(
 
 @router.post("/{employee_id}/salary", response_model=SalaryResponse, status_code=status.HTTP_201_CREATED)
 def create_salary(
-    employee_id: UUID,
+    employee_id: EmployeeIdPath,
     salary: SalaryUpsert,
     _user: AuthenticatedUser = Depends(require_salary_role),
     supabase: Client = Depends(get_supabase),
@@ -196,18 +197,17 @@ def create_salary(
     employee_response = (
         supabase.table("employees")
         .select("employee_id")
-        .eq("employee_id", str(employee_id))
+        .eq("employee_id", employee_id)
         .limit(1)
         .execute()
     )
     first_or_404(employee_response.data)
 
     payload = salary.model_dump(mode="json")
-    payload["employee_id"] = str(employee_id)
+    payload["employee_id"] = employee_id
 
     try:
         response = supabase.table("salaries").insert(payload).execute()
     except APIError as exc:
         raise_for_supabase_error(exc)
     return first_or_404(response.data, "Salary could not be created")
-

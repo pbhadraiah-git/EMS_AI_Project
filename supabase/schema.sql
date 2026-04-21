@@ -1,7 +1,21 @@
 create extension if not exists pgcrypto;
 
+create sequence if not exists employee_id_sequence
+start with 1
+increment by 1
+no minvalue
+no maxvalue
+cache 1;
+
+create or replace function public.generate_employee_id()
+returns text
+language sql
+as $$
+  select 'US' || lpad(nextval('public.employee_id_sequence')::text, 4, '0');
+$$;
+
 create table if not exists employees (
-    employee_id uuid primary key default gen_random_uuid(),
+    employee_id varchar(16) primary key default public.generate_employee_id(),
     first_name varchar not null,
     last_name varchar not null,
     email varchar unique,
@@ -18,12 +32,13 @@ create table if not exists employees (
     status varchar default 'INACTIVE' check (status in ('INACTIVE', 'ACTIVE', 'ONBOARDING')),
     start_date date,
     created_at timestamp with time zone default now(),
-    updated_at timestamp with time zone default now()
+    updated_at timestamp with time zone default now(),
+    constraint employees_employee_id_format check (employee_id ~ '^US[0-9]{4,}$')
 );
 
 create table if not exists salaries (
     id uuid primary key default gen_random_uuid(),
-    employee_id uuid not null references employees(employee_id) on delete cascade,
+    employee_id varchar(16) not null references employees(employee_id) on delete cascade,
     salary decimal(12, 2) not null check (salary > 0),
     currency varchar(3) default 'USD' not null,
     created_at timestamp with time zone default now()
@@ -89,4 +104,3 @@ on salaries
 for insert
 to authenticated
 with check (public.current_app_role() in ('HR', 'ADMIN'));
-

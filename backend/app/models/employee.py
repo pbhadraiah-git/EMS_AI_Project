@@ -71,13 +71,13 @@ class EmployeeUpdate(BaseModel):
 class EmployeePublic(EmployeeBase):
     model_config = ConfigDict(from_attributes=True)
 
-    employee_id: UUID
+    employee_id: str = Field(..., pattern=r"^US\d{4,}$")
     created_at: datetime
     updated_at: datetime
 
 
 class EmployeeSearchResult(BaseModel):
-    employee_id: UUID
+    employee_id: str = Field(..., pattern=r"^US\d{4,}$")
     first_name: str
     last_name: str
     email: EmailStr | None = None
@@ -106,7 +106,7 @@ class SalaryUpsert(BaseModel):
 
 class SalaryResponse(SalaryUpsert):
     id: UUID
-    employee_id: UUID
+    employee_id: str = Field(..., pattern=r"^US\d{4,}$")
     created_at: datetime
 
 
@@ -114,4 +114,3 @@ class PaginatedEmployees(BaseModel):
     items: list[EmployeeSearchResult]
     limit: int
     offset: int
-

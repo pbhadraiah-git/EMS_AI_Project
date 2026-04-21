@@ -55,7 +55,7 @@ Response:
 {
   "items": [
     {
-      "employee_id": "uuid",
+      "employee_id": "US0001",
       "first_name": "Ada",
       "last_name": "Lovelace",
       "email": "ada@example.com",
@@ -89,7 +89,7 @@ Response shape matches `GET /employees`.
 
 ## `GET /employees/{employee_id}`
 
-Gets one employee profile without salary.
+Gets one employee profile without salary. Employee IDs use the generated `US0001` format.
 
 Response: full employee record without salary.
 
@@ -122,7 +122,7 @@ Response:
 ```json
 {
   "id": "uuid",
-  "employee_id": "uuid",
+  "employee_id": "US0001",
   "salary": "90000.00",
   "currency": "USD",
   "created_at": "2026-04-20T00:00:00Z"
@@ -153,4 +153,3 @@ Response: created salary record.
 404 Not Found: employee or salary was not found
 500 Server Error: Supabase or unexpected backend failure
 ```
-

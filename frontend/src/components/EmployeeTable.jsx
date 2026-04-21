@@ -8,6 +8,7 @@ export default function EmployeeTable({ employees, selectedId, onSelect, emptyTe
       <table>
         <thead>
           <tr>
+            <th>Employee ID</th>
             <th>Name</th>
             <th>Email</th>
             <th>Mobile</th>
@@ -25,6 +26,7 @@ export default function EmployeeTable({ employees, selectedId, onSelect, emptyTe
               className={selectedId === employee.employee_id ? "selected-row" : ""}
               onClick={() => onSelect?.(employee)}
             >
+              <td>{employee.employee_id}</td>
               <td>
                 {employee.first_name} {employee.last_name}
               </td>
@@ -46,4 +48,3 @@ export default function EmployeeTable({ employees, selectedId, onSelect, emptyTe
     </div>
   );
 }
-
